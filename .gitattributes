@@ -1,0 +1,2 @@
+# Compiled slideshows are large single-file HTML exports: store them in Git LFS.
+visuals/*.html filter=lfs diff=lfs merge=lfs -text
