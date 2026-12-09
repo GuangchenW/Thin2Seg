@@ -11,7 +11,8 @@ Variants differ in what they train on:
                     ``frozen``  the same, but against a frozen ``teacher`` network (distillation)
 ``pseudo_labels``   if ``true``, add the ``teacher``'s filtered full-photon masks as labels of the
                     unannotated pool (``train.pseudo_labels``)
-``noise_model``     ``binomial`` (photon thinning, default) or ``gaussian`` (ablation only)
+``noise_model``     ``binomial`` (photon thinning, default) ``gaussian`` (homoscedastic approx.)
+                    ``gaussian_hetero`` (heteroscedastic approx.)
 ``train_budgets``   photon budgets of the training copies (``[full]`` gives plain fine-tuning)
 ``labeled_repeat``  oversampling of annotated images: an integer, or ``balanced`` to
                     give the annotated images as many training items as the unlabelled pool

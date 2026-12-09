@@ -7,8 +7,7 @@ Poisson count, ``lambda``, into ``p * lambda``. A thinned copy therefore has the
 Every draw is seeded by a key (see :func:`rng_for`), so the same image, budget and purpose always
 give the same acquisition.
 
-The ``gaussian`` noise model is for ablation purposes and should not be used in deployment,
-because it performs worse than binomial thinning overall.
+The ``gaussian`` and ``gaussian_hetero`` noise models are mainly for ablation.
 """
 
 from __future__ import annotations
@@ -56,6 +55,14 @@ def training_copy(counts: np.ndarray, budget, ref: float | None, key, noise: str
 
     ``ref`` is the median photon count per cell pixel of the image at full photons (needed for
     absolute budgets).
+
+    Noise models
+
+    - ``binomial``: photon thinning, each photon kept with probability ``r``.
+    - ``gaussian``: the full recording scaled by ``r`` plus homoscedastic Gaussian noise whose variance is the
+      photon count of a median cell pixel at the budget.
+    - ``gaussian_hetero``: the moment-matched Gaussian approximation of thinning. A pixel with ``n`` recorded
+      photons gets mean ``rn`` and variance ``r(1 - r)n``, the binomial moments.
     """
     if noise not in NOISE_MODELS:
         raise ValueError(f"noise_model must be one of {NOISE_MODELS}, got {noise!r}")
@@ -66,7 +73,10 @@ def training_copy(counts: np.ndarray, budget, ref: float | None, key, noise: str
         level = r * (ref if ref is not None else float(np.median(counts[counts > 0])))
         rng = rng_for(*key, tag, "train_gauss")
         out = counts.astype(np.float32) * r + rng.normal(0.0, np.sqrt(level), counts.shape).astype(np.float32)
-        np.maximum(out, 0.0, out=out)
+        return out
+    if noise == "gaussian_hetero":
+        rng = rng_for(*key, tag, "train_gauss").normal(0.0, 1.0, counts.shape)
+        out = counts.astype(np.float32) * r + np.sqrt(c * r * (1.0 - r)) * rng
         return out
     return disjoint(counts, [r], rng_for(*key, tag, "train"))[0]
 

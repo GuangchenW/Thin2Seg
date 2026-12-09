@@ -21,7 +21,7 @@ TASKS = {
     "evaluate": "thin2seg.eval.evaluate",               # evaluate F1 across photon budgets against annotated images
     "predict": "thin2seg.predict",                      # predict masks for images
     "error_budget": "thin2seg.eval.error_budget",       # model error vs photon-induced error
-    "certification": "thin2seg.qc.certification",       # FDR and power of label-free certification
+    # "certification": "thin2seg.qc.certification",     # FDR and power of label-free certification
     "certify": "thin2seg.qc.certify",                   # calibrate once, then certify new acquisitions
     "compare_overlays": "thin2seg.visual.compare",      # generate models x budgets figure for one image
     "plot_curves": "thin2seg.visual.curves",            # generate metrics against budget figure

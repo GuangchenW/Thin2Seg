@@ -30,6 +30,7 @@ Example task definition:
       mode: both
       budgets: [2, 1, 0.5]
       draws: 3
+      copies: eval
       taus: [0.5, 0.75]
       models:
         - name: thin2seg_foldA
@@ -49,7 +50,7 @@ from thin2seg.model.cellpose import get_device, load_model, masks_for_thresholds
 from thin2seg.config import data_settings, eval_settings, section, setup_logging
 from thin2seg.data.budget import ReferenceTable, parse_budgets
 from thin2seg.data.io import load_counts, load_labels, read_manifest
-from thin2seg.data.thinning import disjoint, rng_for
+from thin2seg.data.thinning import disjoint, evaluation_copies, rng_for
 from thin2seg.eval.metrics import best_match
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ def collect(cfg: dict, data: dict, ecfg: dict):
     lab = read_manifest(data["labeled_csv"], labeled=True).set_index("name")
     budgets = parse_budgets(cfg.get("budgets", [2, 1, 0.5]), data["budget_mode"])
     draws = int(cfg.get("draws", 3))
+    copies = cfg.get("copies", "error_budget")
     cs = [float(c) for c in cfg.get("cellprob_thresholds", DEFAULT_THRESHOLDS)]
     device = get_device()
     for m in cfg["models"]:
@@ -83,8 +85,12 @@ def collect(cfg: dict, data: dict, ecfg: dict):
             gids = gids[gids > 0]
             inputs = [("full", 0, full)]
             for b in budgets:
-                inputs += [(b.label, d, disjoint(full, [b.rate(ref_level)], rng_for(name, "error_budget", b.label, d))[0])
-                           for d in range(draws)]
+                if copies == "eval":
+                    xs = evaluation_copies(full, b, b.rate(ref_level), name, draws)
+                    inputs += [(b.label, d, x) for d, x in enumerate(xs)]
+                else:
+                    inputs += [(b.label, d, disjoint(full, [b.rate(ref_level)], rng_for(name, "error_budget", b.label, d))[0])
+                                for d in range(draws)]
             preds = predict(model, [x for _, _, x in inputs], {**ecfg, "flow_threshold": 0.0})
             masks = [masks_for_thresholds(dP, cp, cs, ft, min_size, device) for _, dP, cp in preds]
             for (bl, d, _), mc in zip(inputs, masks):
