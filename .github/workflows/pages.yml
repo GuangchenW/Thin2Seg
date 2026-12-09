@@ -1,0 +1,63 @@
+# Publishes visuals/ (the compiled slideshow, stored in Git LFS) to GitHub Pages.
+# Pages deployed from a branch serves LFS pointer files, not their content, so the site is built
+# here from a checkout with LFS objects fetched.
+# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Deploy slideshow to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "visuals/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+
+      - name: Check the slideshow is real content, not an LFS pointer
+        run: |
+          if head -c 100 visuals/slideshow.html | grep -q "git-lfs.github.com/spec"; then
+            echo "::error::visuals/slideshow.html is an LFS pointer; LFS objects were not fetched"
+            exit 1
+          fi
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/visuals
+          cp visuals/slideshow.html visuals/preview.jpg _site/visuals/
+          # The site root redirects to the slideshow.
+          cat > _site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <meta charset="utf-8">
+          <title>Thin2Seg</title>
+          <meta http-equiv="refresh" content="0; url=visuals/slideshow.html">
+          <a href="visuals/slideshow.html">Thin2Seg slideshow</a>
+          EOF
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
