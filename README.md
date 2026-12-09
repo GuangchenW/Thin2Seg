@@ -2,7 +2,7 @@
 
 **Single-cell segmentation of label-free FLIM at low photon counts,.**
 
-hin2Seg adapts [Cellpose-SAM](https://github.com/MouseLand/cellpose) to short, photon-starved acquisitions.
+Thin2Seg adapts [Cellpose-SAM](https://github.com/MouseLand/cellpose) to short, photon-starved acquisitions.
 It uses **one annotated image** and some unannotated recordings. No denoising step is required.
 
 [![Thin2Seg slideshow: click to open the animated presentation](visuals/preview.jpg)](https://guangchenw.github.io/Thin2Seg/visuals/slideshow.html)
